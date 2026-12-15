@@ -1,0 +1,43 @@
+@model ClinicService
+@{
+    ViewData["Title"] = "Hizmet Sil";
+    bool hasAppointments = ViewBag.HasAppointments == true;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h4 class="fw-bold text-danger mb-3"><i class="bi bi-exclamation-octagon me-2"></i>Hizmet Silme Onayı</h4>
+
+                @if (hasAppointments)
+                {
+                    <div class="alert alert-warning small">
+                        Bu hizmete ait geçmiş/aktif randevu kayıtları bulunduğu için veri bütünlüğünü korumak adına kayıt tamamen silinmeyecek, <strong>Pasif</strong> duruma alınacaktır.
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">Aşağıdaki hizmeti kalıcı olarak silmek istediğinize emin misiniz?</p>
+                }
+
+                <dl class="row small bg-light rounded-3 p-3 mb-4">
+                    <dt class="col-sm-4">Hizmet Adı</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.Name</dd>
+                    <dt class="col-sm-4">Süre</dt>
+                    <dd class="col-sm-8">@Model.DurationMinutes dk</dd>
+                    <dt class="col-sm-4">Ücret</dt>
+                    <dd class="col-sm-8">@Model.Price.ToString("N2") ₺</dd>
+                </dl>
+
+                <form asp-action="Delete" method="post" class="d-flex justify-content-between">
+                    <input type="hidden" asp-for="Id" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    <button type="submit" class="btn btn-danger px-4">
+                        @(hasAppointments ? "Pasife Al" : "Evet, Sil")
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,52 @@
+@model ClinicService
+@{
+    ViewData["Title"] = "Hizmet Detayı";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h3 class="fw-bold mb-1">@Model.Name</h3>
+                        <span class="badge @(Model.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                            @(Model.IsActive ? "Aktif Hizmet" : "Pasif")
+                        </span>
+                    </div>
+                    <span class="fs-4 fw-bold text-vet">@Model.Price.ToString("N2") ₺</span>
+                </div>
+
+                <p class="text-muted">@(string.IsNullOrWhiteSpace(Model.Description) ? "Açıklama girilmemiş." : Model.Description)</p>
+
+                <div class="bg-light rounded-3 p-3 mb-3 small">
+                    <strong>İşlem Süresi:</strong> @Model.DurationMinutes dakika
+                    <span class="text-muted">(Randevu çakışma hesabında bu süre kullanılır.)</span>
+                </div>
+
+                <h6 class="fw-bold mb-2">Bu Hizmeti Verebilen Veteriner Hekimler:</h6>
+                @if (Model.VeterinarianServices.Count == 0)
+                {
+                    <p class="text-muted small">Henüz bu hizmete atanmış bir veteriner hekim yok.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush mb-3">
+                        @foreach (var vs in Model.VeterinarianServices)
+                        {
+                            <li class="list-group-item px-0 d-flex justify-content-between">
+                                <span><i class="bi bi-person-vcard text-vet me-2"></i>@vs.Veterinarian.FullName</span>
+                                <span class="text-muted small">@vs.Veterinarian.Specialties</span>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <div class="d-flex justify-content-between mt-4">
+                    <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-vet">Düzenle</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

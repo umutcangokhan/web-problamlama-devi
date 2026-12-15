@@ -1,0 +1,102 @@
+@model VeterinarianAvailabilityPageViewModel
+@{
+    ViewData["Title"] = "Hekim Müsaitlik Saatleri";
+    var orderedDays = new[]
+    {
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+        DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-clock text-vet me-2"></i>@Model.VeterinarianName &mdash; Müsaitlik Saatleri</h2>
+        <p class="text-muted small mb-0">Hayvan sahipleri bu hekimden yalnızca burada tanımlanan gün ve saat aralıklarına randevu alabilir</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Hekim Listesine Dön
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Yeni Müsaitlik Aralığı Ekle</h5>
+                <form asp-action="AddAvailability" method="post">
+                    <input type="hidden" asp-for="VeterinarianId" />
+
+                    <div class="mb-3">
+                        <label asp-for="NewDayOfWeek" class="form-label fw-semibold"></label>
+                        <select asp-for="NewDayOfWeek" class="form-select">
+                            @foreach (var d in orderedDays)
+                            {
+                                <option value="@d">@ClinicCatalogService.GetTurkishDayName(d)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label asp-for="NewStartTime" class="form-label fw-semibold"></label>
+                            <input asp-for="NewStartTime" type="time" class="form-control" />
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label asp-for="NewEndTime" class="form-label fw-semibold"></label>
+                            <input asp-for="NewEndTime" type="time" class="form-control" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-vet w-100">
+                        <i class="bi bi-plus-circle me-1"></i>Müsaitlik Ekle
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Tanımlı Müsaitlik Aralıkları</h5>
+
+                @if (Model.ExistingAvailabilities.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Bu hekim için henüz müsaitlik saati tanımlanmamış.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Gün</th>
+                                    <th>Saat Aralığı</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var slot in Model.ExistingAvailabilities)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@ClinicCatalogService.GetTurkishDayName(slot.DayOfWeek)</td>
+                                        <td>@slot.StartTime.ToString("HH:mm") - @slot.EndTime.ToString("HH:mm")</td>
+                                        <td class="text-end">
+                                            <form asp-action="DeleteAvailability" method="post" class="d-inline">
+                                                <input type="hidden" name="availabilityId" value="@slot.Id" />
+                                                <input type="hidden" name="veterinarianId" value="@Model.VeterinarianId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash"></i> Sil
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

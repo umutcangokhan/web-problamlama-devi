@@ -1,0 +1,59 @@
+@model VaccinationFormViewModel
+@{
+    ViewData["Title"] = "Aşı Kaydı Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h3 class="fw-bold mb-3">Aşı Kaydını Düzenle</h3>
+
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="PetId" class="form-label fw-semibold"></label>
+                        <select asp-for="PetId" asp-items="Model.Pets" class="form-select"></select>
+                        <span asp-validation-for="PetId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="VaccineName" class="form-label fw-semibold"></label>
+                        <input asp-for="VaccineName" class="form-control" />
+                        <span asp-validation-for="VaccineName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="AdministeredDate" class="form-label fw-semibold"></label>
+                            <input asp-for="AdministeredDate" type="date" class="form-control" />
+                            <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="NextDoseDate" class="form-label fw-semibold"></label>
+                            <input asp-for="NextDoseDate" type="date" class="form-control" />
+                            <span asp-validation-for="NextDoseDate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-vet px-4">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

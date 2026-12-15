@@ -1,0 +1,89 @@
+@model IEnumerable<Pet>
+@{
+    ViewData["Title"] = "Evcil Hayvanlar";
+    bool isAdmin = User.IsInRole(AppRoles.Admin);
+    bool canManage = isAdmin || User.IsInRole(AppRoles.Uye);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-suit-heart-fill text-vet me-2"></i>@(isAdmin ? "Tüm Evcil Hayvanlar" : "Evcil Hayvanlarım")</h2>
+        <p class="text-muted small mb-0">Kayıtlı evcil dostlar, fiziksel bilgileri ve aşı geçmişleri</p>
+    </div>
+    @if (canManage)
+    {
+        <a asp-action="Create" class="btn btn-vet">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Evcil Hayvan Ekle
+        </a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+        <div class="vet-icon-circle mx-auto mb-3"><i class="bi bi-suit-heart fs-3"></i></div>
+        <h5 class="fw-bold">Henüz kayıtlı bir evcil hayvanınız bulunmuyor</h5>
+        <p class="text-muted small">Randevu alabilmek ve aşı takibi yapabilmek için ilk evcil hayvanınızı ekleyin.</p>
+        @if (canManage)
+        {
+            <div>
+                <a asp-action="Create" class="btn btn-vet px-4">Evcil Hayvan Ekle</a>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var pet in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card vet-card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center mb-3">
+                                @if (!string.IsNullOrWhiteSpace(pet.PhotoUrl))
+                                {
+                                    <img src="@pet.PhotoUrl" alt="@pet.Name" class="pet-avatar me-3 border" />
+                                }
+                                else
+                                {
+                                    <div class="vet-icon-circle me-3 flex-shrink-0">
+                                        <i class="bi bi-heart-fill fs-4"></i>
+                                    </div>
+                                }
+                                <div>
+                                    <h5 class="fw-bold mb-0">@pet.Name</h5>
+                                    <span class="badge bg-success-subtle text-success">@pet.Species &bull; @pet.Breed</span>
+                                </div>
+                            </div>
+
+                            <div class="small text-muted mb-2">
+                                <div><i class="bi bi-calendar3 me-1 text-vet"></i><strong>Doğum:</strong> @pet.BirthDate.ToString("dd.MM.yyyy")</div>
+                                <div><i class="bi bi-speedometer me-1 text-vet"></i><strong>Kilo:</strong> @pet.WeightKg.ToString("N2") kg</div>
+                                @if (isAdmin && pet.Owner != null)
+                                {
+                                    <div><i class="bi bi-person me-1 text-vet"></i><strong>Sahibi:</strong> @pet.Owner.FullName</div>
+                                }
+                                <div><i class="bi bi-shield-plus me-1 text-vet"></i><strong>Aşı Kaydı:</strong> @pet.VaccinationRecords.Count adet</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-2">
+                            <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-vet">
+                                <i class="bi bi-eye me-1"></i>Detay &amp; Aşılar
+                            </a>
+                            @if (canManage)
+                            {
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                                    <a asp-action="Delete" asp-route-id="@pet.Id" class="btn btn-outline-danger"><i class="bi bi-trash"></i></a>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

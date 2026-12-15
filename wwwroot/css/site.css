@@ -1,31 +1,93 @@
-html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+:root {
+  --vet-primary: #0f766e;
+  --vet-primary-dark: #115e59;
+  --vet-primary-soft: #ccfbf1;
+  --vet-accent: #f59e0b;
+  --vet-bg: #f8fafc;
 }
 
 html {
+  font-size: 15px;
   position: relative;
   min-height: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+  background-color: var(--vet-bg);
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+main {
+  flex: 1 0 auto;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.navbar-vet {
+  background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+}
+
+.text-vet {
+  color: var(--vet-primary) !important;
+}
+
+.bg-vet {
+  background-color: var(--vet-primary) !important;
+}
+
+.btn-vet {
+  background-color: var(--vet-primary);
+  border-color: var(--vet-primary);
+  color: #ffffff;
+}
+
+.btn-vet:hover,
+.btn-vet:focus {
+  background-color: var(--vet-primary-dark);
+  border-color: var(--vet-primary-dark);
+  color: #ffffff;
+}
+
+.btn-outline-vet {
+  border-color: var(--vet-primary);
+  color: var(--vet-primary);
+}
+
+.btn-outline-vet:hover {
+  background-color: var(--vet-primary);
+  color: #ffffff;
+}
+
+.vet-hero {
+  background: linear-gradient(135deg, #0f766e 0%, #115e59 60%, #1e3a8a 100%);
+  color: #ffffff;
+  border-radius: 1.25rem;
+}
+
+.vet-icon-circle {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background-color: var(--vet-primary-soft);
+  color: var(--vet-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vet-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.vet-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.75rem 1.5rem rgba(15, 118, 110, 0.1) !important;
+}
+
+.pet-avatar {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 0.85rem;
 }

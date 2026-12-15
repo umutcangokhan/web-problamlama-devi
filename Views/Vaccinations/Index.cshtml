@@ -1,0 +1,96 @@
+@model IEnumerable<VaccinationRecord>
+@{
+    ViewData["Title"] = "Aşı Takibi";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    bool showOwner = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Veteriner);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-shield-plus text-vet me-2"></i>Aşı Kayıtları ve Takvimi</h2>
+        <p class="text-muted small mb-0">Yapılan aşılar ve yaklaşan tekrar doz tarihleri</p>
+    </div>
+    <a asp-action="Create" class="btn btn-vet">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Aşı Kaydı Ekle
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="p-5 text-center text-muted">
+                Henüz kayıtlı bir aşı bilgisi bulunmuyor.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Evcil Hayvan</th>
+                            @if (showOwner)
+                            {
+                                <th>Sahibi</th>
+                            }
+                            <th>Aşı Adı</th>
+                            <th>Yapıldığı Tarih</th>
+                            <th>Bir Sonraki Doz</th>
+                            <th>Not</th>
+                            <th class="text-end pe-4">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            int? daysLeft = item.NextDoseDate.HasValue
+                                ? item.NextDoseDate.Value.DayNumber - today.DayNumber
+                                : null;
+
+                            <tr>
+                                <td class="ps-4 fw-semibold">
+                                    <a asp-controller="Pets" asp-action="Details" asp-route-id="@item.PetId" class="text-decoration-none text-vet">
+                                        @(item.Pet?.Name ?? "-")
+                                    </a>
+                                </td>
+                                @if (showOwner)
+                                {
+                                    <td class="small text-muted">@(item.Pet?.Owner?.FullName ?? "-")</td>
+                                }
+                                <td class="fw-semibold">@item.VaccineName</td>
+                                <td>@item.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                                <td>
+                                    @if (item.NextDoseDate.HasValue)
+                                    {
+                                        <span>@item.NextDoseDate.Value.ToString("dd.MM.yyyy")</span>
+                                        @if (daysLeft >= 0)
+                                        {
+                                            <span class="badge bg-warning-subtle text-dark border ms-1">@daysLeft gün kaldı</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger ms-1">Süresi geçti</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Tek Doz / Belirtilmedi</span>
+                                    }
+                                </td>
+                                <td class="small text-muted">@item.Notes</td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-secondary" title="Detay"><i class="bi bi-eye"></i></a>
+                                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

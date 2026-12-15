@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Mcp;
 using VetKlinik.Models;
+using VetKlinik.Security;
 using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,12 +30,52 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
+// MCP ve harici API istemcileri için kişisel Bearer Anahtarı (McpApiKey) kimlik doğrulama şeması
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpApiKeyAuthHandler>(McpApiKeyAuthHandler.SchemeName, _ => { });
+
 // Giriş yapmamış veya yetkisi olmayan kullanıcıların yönlendirileceği sayfalar
+// Not: Bearer / X-Api-Key başlığı geldiğinde otomatik McpApiKey şemasına yönlendirilir;
+// /api ve /mcp uçlarında HTML yönlendirmesi (302) yerine standart REST 401/403 HTTP durum kodları döndürülür.
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.LogoutPath = "/Account/Logout";
     options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ForwardDefaultSelector = ctx =>
+    {
+        var authHeader = ctx.Request.Headers.Authorization.FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(authHeader) &&
+            authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            return McpApiKeyAuthHandler.SchemeName;
+        }
+        if (ctx.Request.Headers.ContainsKey("X-Api-Key"))
+        {
+            return McpApiKeyAuthHandler.SchemeName;
+        }
+        return null;
+    };
+    options.Events.OnRedirectToLogin = ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+        ctx.Response.Redirect(ctx.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+        ctx.Response.Redirect(ctx.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 builder.Services.AddHttpContextAccessor();
@@ -41,6 +84,12 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IClinicCatalogService, ClinicCatalogService>();
 builder.Services.AddScoped<IVaccinationService, VaccinationService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+
+// 4) Yapay Zekâ Entegrasyonu - MCP (Model Context Protocol) Sunucusu
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<VetKlinikMcpTools>();
 
 builder.Services.AddControllersWithViews();
 
@@ -61,6 +110,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Yetkilendirme ile korunan MCP Sunucu Ucu (/mcp)
+app.MapMcp("/mcp").RequireAuthorization();
 
 app.MapControllerRoute(
     name: "default",

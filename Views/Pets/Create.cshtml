@@ -1,0 +1,80 @@
+@model PetFormViewModel
+@{
+    ViewData["Title"] = "Yeni Evcil Hayvan Ekle";
+    bool isAdmin = User.IsInRole(AppRoles.Admin);
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h3 class="fw-bold mb-3">Yeni Evcil Hayvan Kaydet</h3>
+
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    @if (isAdmin && Model.Owners.Count > 0)
+                    {
+                        <div class="mb-3">
+                            <label asp-for="OwnerId" class="form-label fw-semibold"></label>
+                            <select asp-for="OwnerId" asp-items="Model.Owners" class="form-select"></select>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-semibold"></label>
+                        <input asp-for="Name" class="form-control" placeholder="Örn: Pamuk, Karabaş, Limon" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Species" class="form-label fw-semibold"></label>
+                            <input asp-for="Species" class="form-control" placeholder="Örn: Kedi, Köpek, Kuş" />
+                            <span asp-validation-for="Species" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Breed" class="form-label fw-semibold"></label>
+                            <input asp-for="Breed" class="form-control" placeholder="Örn: Tekir, Golden Retriever" />
+                            <span asp-validation-for="Breed" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="BirthDate" class="form-label fw-semibold"></label>
+                            <input asp-for="BirthDate" type="date" class="form-control" />
+                            <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="WeightKg" class="form-label fw-semibold"></label>
+                            <input asp-for="WeightKg" type="number" step="0.01" class="form-control" />
+                            <span asp-validation-for="WeightKg" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PhotoFile" class="form-label fw-semibold"></label>
+                        <input asp-for="PhotoFile" type="file" accept="image/*" class="form-control" />
+                        <span asp-validation-for="PhotoFile" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Varsa alerji veya özel bakım bilgileri..."></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-vet px-4">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

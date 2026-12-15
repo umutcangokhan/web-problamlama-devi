@@ -185,6 +185,7 @@ public class AppointmentService : IAppointmentService
         // 3) Veteriner hekim ve hizmeti verebilme yetkisi kontrolü
         var vet = await _context.Veterinarians
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(v => v.VeterinarianServices)
             .Include(v => v.Availabilities)
             .FirstOrDefaultAsync(v => v.Id == request.VeterinarianId && v.IsActive);

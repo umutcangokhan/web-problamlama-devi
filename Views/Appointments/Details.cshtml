@@ -1,0 +1,134 @@
+@model Appointment
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    bool isAdmin = User.IsInRole(AppRoles.Admin);
+    bool isVet = User.IsInRole(AppRoles.Veteriner);
+    bool canApproveOrComplete = isAdmin || isVet;
+    bool isOwner = !isAdmin && !isVet;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-calendar2-heart text-vet me-2"></i>Randevu #@Model.Id Detayı</h2>
+        <p class="text-muted small mb-0">Randevu bilgileri, onay işlemleri ve hekim muayene notu</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Randevulara Dön
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Randevu Özeti</h5>
+                    <span class="badge bg-vet fs-6">@Model.Status</span>
+                </div>
+
+                <dl class="row small mb-0">
+                    <dt class="col-sm-4 text-muted py-2 border-bottom">Tarih &amp; Saat</dt>
+                    <dd class="col-sm-8 fw-semibold py-2 border-bottom">
+                        @Model.StartTime.ToString("dd.MM.yyyy HH:mm") &mdash; @Model.EndTime.ToString("HH:mm")
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted py-2 border-bottom">Evcil Hayvan</dt>
+                    <dd class="col-sm-8 py-2 border-bottom">
+                        <strong>@(Model.Pet?.Name ?? "-")</strong> (@(Model.Pet?.Species ?? "-") / @(Model.Pet?.Breed ?? "-"))
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted py-2 border-bottom">Hayvan Sahibi</dt>
+                    <dd class="col-sm-8 py-2 border-bottom">@(Model.Pet?.Owner?.FullName ?? "-")</dd>
+
+                    <dt class="col-sm-4 text-muted py-2 border-bottom">Veteriner Hekim</dt>
+                    <dd class="col-sm-8 fw-semibold py-2 border-bottom">@(Model.Veterinarian?.FullName ?? "-")</dd>
+
+                    <dt class="col-sm-4 text-muted py-2 border-bottom">Hizmet &amp; Süre</dt>
+                    <dd class="col-sm-8 py-2 border-bottom">@(Model.ClinicService?.Name ?? "-") (@Model.DurationMinutes dakika)</dd>
+
+                    <dt class="col-sm-4 text-muted py-2 border-bottom">Randevu Ücreti</dt>
+                    <dd class="col-sm-8 fw-bold text-success py-2 border-bottom">@Model.Fee.ToString("N2") ₺</dd>
+
+                    <dt class="col-sm-4 text-muted py-2">Müşteri Notu / Şikayet</dt>
+                    <dd class="col-sm-8 py-2">@(string.IsNullOrWhiteSpace(Model.CustomerNotes) ? "Belirtilmedi" : Model.CustomerNotes)</dd>
+                </dl>
+
+                @if (isOwner && (Model.Status == AppointmentStatus.Bekliyor || Model.Status == AppointmentStatus.Onaylandi))
+                {
+                    <hr />
+                    <div class="d-flex justify-content-end gap-2">
+                        @if (Model.Status == AppointmentStatus.Bekliyor)
+                        {
+                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil me-1"></i>Düzenle
+                            </a>
+                        }
+                        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-x-circle me-1"></i>Randevuyu İptal Et
+                            </button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <!-- Admin / Veteriner Onay Mekanizması -->
+        @if (canApproveOrComplete && Model.Status == AppointmentStatus.Bekliyor)
+        {
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-2">Randevu Onay İşlemi</h5>
+                    <p class="text-muted small">Bu randevu şu an <strong>Bekliyor</strong> durumunda. Onaylayabilir veya reddedebilirsiniz.</p>
+                    <div class="d-flex gap-2">
+                        <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="flex-fill">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-check2-circle me-1"></i>Onayla
+                            </button>
+                        </form>
+                        <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="flex-fill">
+                            <button type="submit" class="btn btn-outline-danger w-100">
+                                <i class="bi bi-x-circle me-1"></i>Reddet
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Muayene Notu Gösterimi ve Girişi -->
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-journal-medical text-vet me-2"></i>Hekim Muayene Notu</h5>
+
+                @if (!string.IsNullOrWhiteSpace(Model.ExaminationNotes))
+                {
+                    <div class="alert alert-success border-0 small mb-3">
+                        @Model.ExaminationNotes
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted small">Henüz muayene notu girilmemiş.</p>
+                }
+
+                @if (canApproveOrComplete && Model.Status is AppointmentStatus.Onaylandi or AppointmentStatus.Bekliyor or AppointmentStatus.Tamamlandi)
+                {
+                    <form asp-action="Complete" method="post">
+                        <input type="hidden" name="AppointmentId" value="@Model.Id" />
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Muayene Bulguları ve Tedavi Notu</label>
+                            <textarea name="ExaminationNotes" class="form-control form-control-sm" rows="4" required
+                                      placeholder="Teşhis, uygulanan tedavi ve önerileri yazınız...">@Model.ExaminationNotes</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-vet w-100">
+                            <i class="bi bi-clipboard2-check me-1"></i>Muayeneyi Tamamla &amp; Notu Kaydet
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

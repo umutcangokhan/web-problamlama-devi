@@ -1,0 +1,101 @@
+@model VeterinarianFormViewModel
+@{
+    ViewData["Title"] = "Veteriner Hekim Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h3 class="fw-bold mb-3">Veteriner Hekim Bilgilerini Düzenle</h3>
+
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="FullName" class="form-label fw-semibold"></label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Phone" class="form-label fw-semibold"></label>
+                            <input asp-for="Phone" class="form-control" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Specialties" class="form-label fw-semibold"></label>
+                        <input asp-for="Specialties" class="form-control" />
+                        <span asp-validation-for="Specialties" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Biography" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Biography" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Biography" class="text-danger small"></span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.LoginEmail))
+                    {
+                        <div class="alert alert-info py-2 small">
+                            <i class="bi bi-envelope-check me-1"></i>Bağlı Veteriner Hesabı: <strong>@Model.LoginEmail</strong>
+                            <input type="hidden" asp-for="LoginEmail" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="bg-light rounded-3 p-3 mb-3">
+                            <h6 class="fw-bold mb-2">Hekime Yeni Giriş Hesabı Bağla (İsteğe Bağlı)</h6>
+                            <div class="row">
+                                <div class="col-md-7 mb-2">
+                                    <label asp-for="LoginEmail" class="form-label small fw-semibold"></label>
+                                    <input asp-for="LoginEmail" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-md-5 mb-2">
+                                    <label asp-for="LoginPassword" class="form-label small fw-semibold"></label>
+                                    <input asp-for="LoginPassword" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Verebildiği Hizmetler</label>
+                        <div class="row g-2">
+                            @foreach (var service in Model.AvailableServices)
+                            {
+                                bool isChecked = Model.SelectedServiceIds.Contains(service.Id);
+                                <div class="col-md-6">
+                                    <div class="form-check border rounded-3 p-2 ps-4">
+                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="SelectedServiceIds"
+                                               value="@service.Id" id="srv_@service.Id" @(isChecked ? "checked" : null) />
+                                        <label class="form-check-label small" for="srv_@service.Id">
+                                            <strong>@service.Name</strong> (@service.DurationMinutes dk - @service.Price.ToString("N2") ₺)
+                                        </label>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-vet px-4">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

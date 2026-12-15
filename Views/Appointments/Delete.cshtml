@@ -1,0 +1,32 @@
+@model Appointment
+@{
+    ViewData["Title"] = "Randevu Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h4 class="fw-bold text-danger mb-3"><i class="bi bi-exclamation-octagon me-2"></i>Randevu Silme Onayı</h4>
+                <p class="text-muted small">Aşağıdaki randevu kaydını kalıcı olarak silmek istediğinize emin misiniz?</p>
+
+                <dl class="row small bg-light rounded-3 p-3 mb-4">
+                    <dt class="col-sm-4">Tarih / Saat</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.StartTime.ToString("dd.MM.yyyy HH:mm")</dd>
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">@(Model.Pet?.Name ?? "-")</dd>
+                    <dt class="col-sm-4">Hizmet</dt>
+                    <dd class="col-sm-8">@(Model.ClinicService?.Name ?? "-")</dd>
+                    <dt class="col-sm-4">Hekim</dt>
+                    <dd class="col-sm-8">@(Model.Veterinarian?.FullName ?? "-")</dd>
+                </dl>
+
+                <form asp-action="Delete" method="post" class="d-flex justify-content-between">
+                    <input type="hidden" asp-for="Id" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    <button type="submit" class="btn btn-danger px-4">Evet, Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

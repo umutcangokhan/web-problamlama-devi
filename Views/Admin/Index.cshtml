@@ -1,0 +1,169 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Yönetim Paneli";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-vet me-2"></i>Admin Yönetim Paneli</h2>
+        <p class="text-muted small mb-0">Klinik istatistikleri, hızlı yönetim bağlantıları ve LINQ tabanlı hizmet ciro raporu</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="ClinicServices" asp-action="Index" class="btn btn-sm btn-outline-vet">
+            <i class="bi bi-clipboard2-pulse me-1"></i>Hizmetler
+        </a>
+        <a asp-controller="Veterinarians" asp-action="Index" class="btn btn-sm btn-outline-vet">
+            <i class="bi bi-person-vcard me-1"></i>Veteriner Hekimler
+        </a>
+        <a asp-controller="ClinicHours" asp-action="Index" class="btn btn-sm btn-outline-vet">
+            <i class="bi bi-clock-history me-1"></i>Çalışma Saatleri
+        </a>
+        <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-vet">
+            <i class="bi bi-calendar2-check me-1"></i>Tüm Randevular
+        </a>
+    </div>
+</div>
+
+<!-- Özet İstatistik Kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="vet-icon-circle me-3"><i class="bi bi-hourglass-top fs-4"></i></div>
+                <div>
+                    <div class="text-muted small">Onay Bekleyen Randevu</div>
+                    <h3 class="fw-bold mb-0">@Model.PendingAppointmentCount</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="vet-icon-circle me-3"><i class="bi bi-suit-heart-fill fs-4"></i></div>
+                <div>
+                    <div class="text-muted small">Kayıtlı Evcil Hayvan</div>
+                    <h3 class="fw-bold mb-0">@Model.TotalPetCount</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="vet-icon-circle me-3"><i class="bi bi-person-vcard-fill fs-4"></i></div>
+                <div>
+                    <div class="text-muted small">Aktif Hekim / Hizmet</div>
+                    <h3 class="fw-bold mb-0">@Model.ActiveVetCount / @Model.ActiveServiceCount</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="vet-icon-circle me-3"><i class="bi bi-cash-stack fs-4"></i></div>
+                <div>
+                    <div class="text-muted small">Onaylı / Tamamlanan Ciro</div>
+                    <h3 class="fw-bold text-success mb-0">@Model.TotalRevenue.ToString("N2") ₺</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hizmet Türüne Göre Randevu Sayısı ve Ciro Raporu -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-line-fill text-vet me-2"></i>Hizmet Türüne Göre Randevu ve Ciro Raporu</h5>
+                <small class="text-muted">Ortak servis katmanı ve REST API (<code>/api/reports/service-revenue</code>) ile aynı LINQ sorgusunu kullanır</small>
+            </div>
+
+            <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                <input type="date" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:auto;" />
+                <span class="small text-muted">-</span>
+                <input type="date" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:auto;" />
+                <button type="submit" class="btn btn-sm btn-vet"><i class="bi bi-funnel me-1"></i>Filtrele</button>
+                @if (Model.StartDate.HasValue || Model.EndDate.HasValue)
+                {
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Temizle</a>
+                }
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hizmet Adı</th>
+                        <th class="text-end">Birim Ücret</th>
+                        <th class="text-center">Toplam Randevu</th>
+                        <th class="text-center">Bekleyen</th>
+                        <th class="text-center">Onaylı / Tamamlanan</th>
+                        <th class="text-end">Toplam Ciro</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.RevenueByService)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@row.ServiceName</td>
+                            <td class="text-end">@row.CurrentUnitPrice.ToString("N2") ₺</td>
+                            <td class="text-center"><span class="badge bg-secondary-subtle text-dark">@row.TotalAppointmentCount</span></td>
+                            <td class="text-center"><span class="badge bg-warning-subtle text-dark">@row.PendingCount</span></td>
+                            <td class="text-center"><span class="badge bg-success-subtle text-success">@row.ApprovedOrCompletedCount</span></td>
+                            <td class="text-end fw-bold text-success">@row.TotalRevenue.ToString("N2") ₺</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Onay Bekleyen Son Randevular -->
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-bell-fill text-warning me-2"></i>Onay Bekleyen Randevular</h5>
+            <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-outline-vet">Tümünü Yönet</a>
+        </div>
+
+        @if (Model.RecentPendingAppointments.Count == 0)
+        {
+            <p class="text-muted small mb-0">Şu anda onay bekleyen randevu bulunmuyor.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarih / Saat</th>
+                            <th>Evcil Hayvan (Sahibi)</th>
+                            <th>Hizmet</th>
+                            <th>Veteriner Hekim</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var app in Model.RecentPendingAppointments)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@app.StartTime.ToString("dd.MM.yyyy HH:mm") - @app.EndTime.ToString("HH:mm")</td>
+                                <td>@app.PetName <span class="text-muted small">(@app.OwnerName)</span></td>
+                                <td>@app.ServiceName (@app.DurationMinutes dk)</td>
+                                <td>@app.VeterinarianName</td>
+                                <td class="text-end">
+                                    <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-vet">İncele / Onayla</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,66 @@
+@model ClinicWorkingHoursFormViewModel
+@{
+    ViewData["Title"] = "Klinik Çalışma Saatleri";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-clock-history text-vet me-2"></i>Klinik Çalışma Saatleri</h2>
+        <p class="text-muted small mb-0">Randevular yalnızca kliniğin açık olduğu gün ve saat aralıklarına alınabilir</p>
+    </div>
+    <a asp-controller="Admin" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Admin Paneline Dön
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+        <form asp-action="Index" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Gün</th>
+                            <th style="width: 200px;">Açılış Saati</th>
+                            <th style="width: 200px;">Kapanış Saati</th>
+                            <th class="text-center" style="width: 150px;">Kapalı mı?</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Days.Count; i++)
+                        {
+                            <tr>
+                                <td class="fw-semibold">
+                                    <input type="hidden" asp-for="Days[i].Id" />
+                                    <input type="hidden" asp-for="Days[i].DayOfWeek" />
+                                    @ClinicCatalogService.GetTurkishDayName(Model.Days[i].DayOfWeek)
+                                </td>
+                                <td>
+                                    <input asp-for="Days[i].OpenTime" type="time" class="form-control form-control-sm" />
+                                </td>
+                                <td>
+                                    <input asp-for="Days[i].CloseTime" type="time" class="form-control form-control-sm" />
+                                </td>
+                                <td class="text-center">
+                                    <input asp-for="Days[i].IsClosed" class="form-check-input" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="text-end mt-3">
+                <button type="submit" class="btn btn-vet px-4">
+                    <i class="bi bi-check2-circle me-1"></i>Çalışma Saatlerini Kaydet
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

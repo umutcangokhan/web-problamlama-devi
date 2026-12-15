@@ -1,0 +1,66 @@
+@model AppointmentFormViewModel
+@{
+    ViewData["Title"] = "Randevu Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h3 class="fw-bold mb-3">Randevu Bilgilerini Güncelle</h3>
+
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="PetId" class="form-label fw-semibold"></label>
+                        <select asp-for="PetId" asp-items="Model.Pets" class="form-select"></select>
+                        <span asp-validation-for="PetId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-7 mb-3">
+                            <label asp-for="ClinicServiceId" class="form-label fw-semibold"></label>
+                            <select asp-for="ClinicServiceId" asp-items="Model.Services" class="form-select"></select>
+                            <span asp-validation-for="ClinicServiceId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-5 mb-3">
+                            <label asp-for="AppointmentDate" class="form-label fw-semibold"></label>
+                            <input asp-for="AppointmentDate" type="date" class="form-control" />
+                            <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-7 mb-3">
+                            <label asp-for="VeterinarianId" class="form-label fw-semibold"></label>
+                            <select asp-for="VeterinarianId" asp-items="Model.Veterinarians" class="form-select"></select>
+                            <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-5 mb-3">
+                            <label asp-for="AppointmentTime" class="form-label fw-semibold"></label>
+                            <input asp-for="AppointmentTime" type="time" class="form-control" />
+                            <span asp-validation-for="AppointmentTime" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="CustomerNotes" class="form-label fw-semibold"></label>
+                        <textarea asp-for="CustomerNotes" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="CustomerNotes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-vet px-4">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

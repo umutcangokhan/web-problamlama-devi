@@ -1,0 +1,31 @@
+@model VaccinationRecord
+@{
+    ViewData["Title"] = "Aşı Kaydı Detayı";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h3 class="fw-bold mb-1">@Model.VaccineName</h3>
+                <p class="text-muted small mb-4">Evcil Hayvan: <strong>@(Model.Pet?.Name ?? "-")</strong> (@(Model.Pet?.Species ?? "-"))</p>
+
+                <dl class="row small bg-light rounded-3 p-3 mb-4">
+                    <dt class="col-sm-5">Yapıldığı Tarih</dt>
+                    <dd class="col-sm-7 fw-semibold">@Model.AdministeredDate.ToString("dd.MM.yyyy")</dd>
+
+                    <dt class="col-sm-5">Bir Sonraki Doz</dt>
+                    <dd class="col-sm-7 fw-semibold">@(Model.NextDoseDate.HasValue ? Model.NextDoseDate.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")</dd>
+
+                    <dt class="col-sm-5">Açıklama / Not</dt>
+                    <dd class="col-sm-7">@(string.IsNullOrWhiteSpace(Model.Notes) ? "-" : Model.Notes)</dd>
+                </dl>
+
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-vet">Düzenle</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,8 +1,256 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!-- Hero Alanı -->
+<section class="vet-hero p-4 p-md-5 mb-5 shadow">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-warning text-dark fw-semibold px-3 py-2 mb-3">
+                <i class="bi bi-stars me-1"></i>Online Randevu &amp; Yapay Zekâ (MCP) Destekli Hasta Takibi
+            </span>
+            <h1 class="display-6 fw-bold mb-3">Minik Dostlarınızın Sağlığı Güvenli Ellerde</h1>
+            <p class="lead opacity-90 mb-4">
+                Uzman veteriner hekim kadromuzdan uygun saatlere anında randevu alın, evcil hayvanlarınızın muayene notlarını
+                ve yaklaşan aşı takvimini tek ekrandan veya yapay zekâ asistanınızdan takip edin.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Appointments" asp-action="Create" class="btn btn-warning text-dark fw-semibold px-4 py-2">
+                        <i class="bi bi-calendar-plus me-1"></i>Yeni Randevu Al
+                    </a>
+                    <a asp-controller="Appointments" asp-action="Index" class="btn btn-outline-light px-4 py-2">
+                        <i class="bi bi-list-check me-1"></i>Randevularım
+                    </a>
+                    <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-light px-4 py-2">
+                        <i class="bi bi-robot me-1"></i>MCP Anahtarım
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-warning text-dark fw-semibold px-4 py-2">
+                        <i class="bi bi-person-plus me-1"></i>Üye Ol &amp; Randevu Al
+                    </a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light px-4 py-2">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card bg-white text-dark border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold text-vet mb-3">
+                        <i class="bi bi-clock-fill me-2"></i>Klinik Çalışma Saatlerimiz
+                    </h6>
+                    <ul class="list-unstyled small mb-0">
+                        @foreach (var h in Model.WorkingHours)
+                        {
+                            <li class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="fw-semibold">@ClinicCatalogService.GetTurkishDayName(h.DayOfWeek)</span>
+                                @if (h.IsClosed)
+                                {
+                                    <span class="badge bg-danger-subtle text-danger">Kapalı</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">@h.OpenTime.ToString("HH:mm") - @h.CloseTime.ToString("HH:mm")</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Hizmetlerimiz -->
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <div>
+            <h3 class="fw-bold mb-1">Kliniğimizin Sunduğu Hizmetler</h3>
+            <p class="text-muted small mb-0">Randevu çakışma hesabı seçilen hizmetin süresine göre otomatik yapılır</p>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        @foreach (var service in Model.Services)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card vet-card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="fw-bold mb-0">@service.Name</h5>
+                                <span class="badge bg-success-subtle text-success fs-6">@service.Price.ToString("N2") ₺</span>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center small text-muted">
+                            <span><i class="bi bi-hourglass-split me-1 text-vet"></i>Süre: <strong>@service.DurationMinutes dk</strong></span>
+                            <span class="text-vet fw-semibold">Aktif Hizmet</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Uzman Veteriner Hekim Kadromuz (REST API + LINQ Canlı Filtreleme Destekli) -->
+<section class="mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-3">
+        <div>
+            <h3 class="fw-bold mb-1">Uzman Veteriner Hekim Kadromuz</h3>
+            <p class="text-muted small mb-0">Hekimlerimizi uzmanlık alanına veya hizmete göre REST API (<code>/api/veterinarians</code>) üzerinden canlı filtreleyebilirsiniz</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="apiSpecialtyInput" class="form-control form-control-sm" style="width: 200px;"
+                   placeholder="Uzmanlık ara (Örn: Cerrahi)" />
+            <select id="apiServiceSelect" class="form-select form-select-sm" style="width: 210px;">
+                <option value="">Tüm Hizmetler</option>
+                @foreach (var s in Model.Services)
+                {
+                    <option value="@s.Id">@s.Name</option>
+                }
+            </select>
+            <button type="button" id="apiFilterBtn" class="btn btn-sm btn-vet">
+                <i class="bi bi-funnel me-1"></i>Filtrele
+            </button>
+            <button type="button" id="apiResetBtn" class="btn btn-sm btn-outline-secondary">Sıfırla</button>
+        </div>
+    </div>
+
+    <div class="row g-4" id="vetCardsContainer">
+        @foreach (var vet in Model.Veterinarians)
+        {
+            <div class="col-lg-6">
+                <div class="card vet-card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="vet-icon-circle me-3 flex-shrink-0">
+                                <i class="bi bi-person-vcard-fill fs-4"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-0">@vet.FullName</h5>
+                                <div class="text-vet small fw-semibold">@vet.Specialties</div>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(vet.Biography))
+                        {
+                            <p class="text-muted small mb-3">@vet.Biography</p>
+                        }
+
+                        <div class="mb-3">
+                            <div class="small fw-semibold mb-1">Verebildiği Hizmetler:</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var s in vet.Services)
+                                {
+                                    <span class="badge bg-light text-dark border">@s.Name (@s.DurationMinutes dk)</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="small fw-semibold mb-1">Müsaitlik Saatleri:</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var a in vet.Availabilities)
+                                {
+                                    <span class="badge bg-info-subtle text-dark">@a.DayName: @a.StartTime-@a.EndTime</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
+
+        async function filterVeterinariansFromApi() {
+            const specialty = document.getElementById('apiSpecialtyInput').value.trim();
+            const serviceId = document.getElementById('apiServiceSelect').value;
+            const container = document.getElementById('vetCardsContainer');
+
+            const params = new URLSearchParams();
+            if (specialty) params.append('specialty', specialty);
+            if (serviceId) params.append('serviceId', serviceId);
+
+            const url = params.toString() ? `/api/veterinarians?${params.toString()}` : '/api/veterinarians';
+            const resp = await fetch(url);
+            if (!resp.ok) return;
+
+            const vets = await resp.json();
+            if (!vets || vets.length === 0) {
+                container.innerHTML = '<div class="col-12"><div class="alert alert-warning border-0 shadow-sm">Aradığınız kriterlere uygun veteriner hekim bulunamadı.</div></div>';
+                return;
+            }
+
+            container.innerHTML = vets.map(vet => {
+                const servicesHtml = (vet.services || [])
+                    .map(s => `<span class="badge bg-light text-dark border">${escapeHtml(s.name)} (${s.durationMinutes} dk)</span>`)
+                    .join(' ');
+
+                const availHtml = (vet.availabilities || [])
+                    .map(a => `<span class="badge bg-info-subtle text-dark">${escapeHtml(a.dayName)}: ${escapeHtml(a.startTime)}-${escapeHtml(a.endTime)}</span>`)
+                    .join(' ');
+
+                const bioHtml = vet.biography
+                    ? `<p class="text-muted small mb-3">${escapeHtml(vet.biography)}</p>`
+                    : '';
+
+                return `
+                <div class="col-lg-6">
+                    <div class="card vet-card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="vet-icon-circle me-3 flex-shrink-0">
+                                    <i class="bi bi-person-vcard-fill fs-4"></i>
+                                </div>
+                                <div>
+                                    <h5 class="fw-bold mb-0">${escapeHtml(vet.fullName)}</h5>
+                                    <div class="text-vet small fw-semibold">${escapeHtml(vet.specialties)}</div>
+                                </div>
+                            </div>
+                            ${bioHtml}
+                            <div class="mb-3">
+                                <div class="small fw-semibold mb-1">Verebildiği Hizmetler:</div>
+                                <div class="d-flex flex-wrap gap-1">${servicesHtml}</div>
+                            </div>
+                            <div>
+                                <div class="small fw-semibold mb-1">Müsaitlik Saatleri:</div>
+                                <div class="d-flex flex-wrap gap-1">${availHtml}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        document.getElementById('apiFilterBtn').addEventListener('click', filterVeterinariansFromApi);
+        document.getElementById('apiSpecialtyInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                filterVeterinariansFromApi();
+            }
+        });
+        document.getElementById('apiServiceSelect').addEventListener('change', filterVeterinariansFromApi);
+        document.getElementById('apiResetBtn').addEventListener('click', () => {
+            document.getElementById('apiSpecialtyInput').value = '';
+            document.getElementById('apiServiceSelect').value = '';
+            filterVeterinariansFromApi();
+        });
+    </script>
+}

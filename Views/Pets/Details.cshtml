@@ -1,0 +1,152 @@
+@model Pet
+@{
+    ViewData["Title"] = $"{Model.Name} - Hasta Dosyası";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    bool canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Uye);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="d-flex align-items-center">
+        @if (!string.IsNullOrWhiteSpace(Model.PhotoUrl))
+        {
+            <img src="@Model.PhotoUrl" alt="@Model.Name" class="pet-avatar me-3 border shadow-sm" />
+        }
+        else
+        {
+            <div class="vet-icon-circle me-3"><i class="bi bi-suit-heart-fill fs-3"></i></div>
+        }
+        <div>
+            <h2 class="fw-bold mb-0">@Model.Name</h2>
+            <span class="text-muted small">@Model.Species / @Model.Breed &bull; Sahibi: @(Model.Owner?.FullName ?? "-")</span>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Listeye Dön</a>
+        @if (canManage)
+        {
+            <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-sm btn-vet">
+                <i class="bi bi-calendar-plus me-1"></i>Randevu Al
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-pencil me-1"></i>Düzenle
+            </a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Fiziksel Bilgiler -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Kimlik &amp; Sağlık Özeti</h5>
+                <dl class="row small mb-0">
+                    <dt class="col-5 text-muted">Türü</dt>
+                    <dd class="col-7 fw-semibold">@Model.Species</dd>
+
+                    <dt class="col-5 text-muted">Irkı</dt>
+                    <dd class="col-7 fw-semibold">@Model.Breed</dd>
+
+                    <dt class="col-5 text-muted">Doğum Tarihi</dt>
+                    <dd class="col-7">@Model.BirthDate.ToString("dd.MM.yyyy")</dd>
+
+                    <dt class="col-5 text-muted">Kilosu</dt>
+                    <dd class="col-7 fw-semibold">@Model.WeightKg.ToString("N2") kg</dd>
+
+                    <dt class="col-5 text-muted">Not / Alerji</dt>
+                    <dd class="col-7">@(string.IsNullOrWhiteSpace(Model.Notes) ? "Belirtilmedi" : Model.Notes)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aşı Kayıtları -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-shield-plus text-vet me-2"></i>Aşı Geçmişi ve Takvimi</h5>
+                    <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-sm btn-outline-vet">
+                        <i class="bi bi-plus-lg me-1"></i>Aşı Kaydı Ekle
+                    </a>
+                </div>
+
+                @if (Model.VaccinationRecords.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Bu evcil hayvan için henüz aşı kaydı girilmemiş.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Aşı Adı</th>
+                                    <th>Yapıldığı Tarih</th>
+                                    <th>Sonraki Doz Tarihi</th>
+                                    <th>Not</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var v in Model.VaccinationRecords.OrderByDescending(x => x.AdministeredDate))
+                                {
+                                    bool isUpcoming = v.NextDoseDate.HasValue && v.NextDoseDate.Value >= today;
+                                    <tr>
+                                        <td class="fw-semibold">@v.VaccineName</td>
+                                        <td>@v.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                                        <td>
+                                            @if (v.NextDoseDate.HasValue)
+                                            {
+                                                <span class="badge @(isUpcoming ? "bg-warning-subtle text-dark border" : "bg-light text-muted")">
+                                                    @v.NextDoseDate.Value.ToString("dd.MM.yyyy")
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">-</span>
+                                            }
+                                        </td>
+                                        <td class="small text-muted">@v.Notes</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Muayene ve Randevu Geçmişi -->
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-clipboard2-heart text-vet me-2"></i>Randevu ve Muayene Geçmişi</h5>
+
+                @if (Model.Appointments.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Henüz randevu veya muayene kaydı bulunmuyor.</p>
+                }
+                else
+                {
+                    @foreach (var app in Model.Appointments.OrderByDescending(a => a.StartTime))
+                    {
+                        <div class="border rounded-3 p-3 mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div class="fw-semibold">
+                                    <span class="text-dark">@(app.ClinicService?.Name ?? "Hizmet")</span>
+                                    <span class="text-muted small">&bull; @(app.Veterinarian?.FullName ?? "-")</span>
+                                </div>
+                                <span class="badge bg-light text-dark border">@app.StartTime.ToString("dd.MM.yyyy HH:mm") (@app.Status)</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(app.ExaminationNotes))
+                            {
+                                <div class="bg-success-subtle text-dark rounded-2 p-2 mt-2 small">
+                                    <strong><i class="bi bi-journal-medical me-1"></i>Hekim Muayene Notu:</strong> @app.ExaminationNotes
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

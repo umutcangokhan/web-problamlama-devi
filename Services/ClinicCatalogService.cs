@@ -25,6 +25,7 @@ public class ClinicCatalogService : IClinicCatalogService
     {
         var query = _context.Veterinarians
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(v => v.VeterinarianServices)
                 .ThenInclude(vs => vs.ClinicService)
             .Include(v => v.Availabilities)
