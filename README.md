@@ -5,7 +5,7 @@
 - **Ders Grubu:** 1A
 - **GitHub Bağlantısı:** https://github.com/umutcangokhan/web-problamlama-devi
 
----
+-———
 
 ## 1. Proje Tanıtımı
 
