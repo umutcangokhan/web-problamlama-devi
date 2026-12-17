@@ -7,7 +7,7 @@
 
 -———
 
-## 1. Proje Tanıtımı
+## 1. Proje Tanıtımı:
 
 Bu proje, Sakarya Üniversitesi Web Programlama dersi kapsamında **ASP.NET Core MVC (.NET 10 LTS)** mimarisi kullanılarak geliştirilmiş kapsamlı bir **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**dir.
 
