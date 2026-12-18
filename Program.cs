@@ -103,21 +103,19 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
 
 // ÖNCE kimlik doğrulama (Kimsin?), SONRA yetkilendirme (Yetkin var mı?) çalışmalıdır!
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
-
 // Yetkilendirme ile korunan MCP Sunucu Ucu (/mcp)
 app.MapMcp("/mcp").RequireAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 // Uygulama başlarken bekleyen Migration'ları uygula ve zorunlu Admin + örnek verileri yükle
 await DbSeeder.SeedAsync(app.Services);

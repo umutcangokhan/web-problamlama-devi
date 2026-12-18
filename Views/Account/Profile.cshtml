@@ -1,6 +1,12 @@
 @model ProfileViewModel
 @{
-    ViewData["Title"] = "Profilim ve MCP Anahtarı";
+    ViewData["Title"] = "Profilim ve MCP İstemcisi";
+    var nextWeekday = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+    while (nextWeekday.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+    {
+        nextWeekday = nextWeekday.AddDays(1);
+    }
+    var sampleDate = nextWeekday.ToString("yyyy-MM-dd");
 }
 
 <div class="row g-4 my-2">
@@ -69,3 +75,166 @@
         </div>
     </div>
 </div>
+
+<!-- Canlı MCP İstemci Test Konsolu (Streamable HTTP JSON-RPC 2.0 -> /mcp) -->
+<div class="card border-0 shadow-sm rounded-4 mt-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h5 class="fw-bold mb-1">
+                    <i class="bi bi-terminal-fill text-vet me-2"></i>Canlı MCP İstemci Konsolu (Streamable HTTP &rarr; <code>/mcp</code>)
+                </h5>
+                <p class="text-muted small mb-0">
+                    Kişisel <code>Authorization: Bearer</code> anahtarınızla <code>@Model.McpEndpointUrl</code> sunucusuna gerçek MCP JSON-RPC 2.0 protokolü üzerinden bağlanır
+                </p>
+            </div>
+            <span id="mcpConnBadge" class="badge bg-secondary-subtle text-dark px-3 py-2">Bağlantı Hazır</span>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-lg-5">
+                <label class="form-label small fw-semibold">Sunucudaki MCP Araçları (<code>tools/list</code>)</label>
+                <div id="mcpToolsList" class="border rounded-3 p-3 bg-light small" style="min-height: 210px;">
+                    Araç listesi yükleniyor...
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <label class="form-label small fw-semibold">Hızlı MCP Araç Çağrısı Seçin (<code>tools/call</code>)</label>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <button type="button" id="btnCallAsi" class="btn btn-sm btn-vet"
+                            onclick="selectAndCallMcpTool('asi_takvimi', { hayvanAdi: 'Pamuk' })">
+                        <i class="bi bi-play-fill me-1"></i>asi_takvimi("Pamuk")
+                    </button>
+                    <button type="button" id="btnCallSaatler" class="btn btn-sm btn-outline-vet"
+                            onclick="selectAndCallMcpTool('uygun_saatler', { hizmetId: 1, tarih: '@sampleDate' })">
+                        <i class="bi bi-play-fill me-1"></i>uygun_saatler(1, "@sampleDate")
+                    </button>
+                    <button type="button" id="btnCallRandevu" class="btn btn-sm btn-outline-vet"
+                            onclick="selectAndCallMcpTool('randevu_olustur', { evcilHayvanId: 1, hizmetId: 1, veterinerId: 1, baslangicTarihSaat: '@sampleDate 15:30', sikayetNotu: 'MCP istemcisi üzerinden oluşturuldu' })">
+                        <i class="bi bi-play-fill me-1"></i>randevu_olustur(...)
+                    </button>
+                    <button type="button" id="btnCallHayvanlar" class="btn btn-sm btn-outline-secondary"
+                            onclick="selectAndCallMcpTool('hizmet_ve_hayvanlarim', {})">
+                        <i class="bi bi-play-fill me-1"></i>hizmet_ve_hayvanlarim()
+                    </button>
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-5">
+                        <input id="mcpToolName" type="text" class="form-control form-control-sm font-monospace" value="asi_takvimi" />
+                    </div>
+                    <div class="col-sm-7 d-flex gap-2">
+                        <input id="mcpToolArgs" type="text" class="form-control form-control-sm font-monospace" value='{"hayvanAdi":"Pamuk"}' />
+                        <button type="button" class="btn btn-sm btn-dark px-3" onclick="executeCurrentTool()">Çalıştır</button>
+                    </div>
+                </div>
+
+                <label class="form-label small fw-semibold mb-1">MCP Sunucu Yanıtı (JSON-RPC <code>tools/call</code> Çıktısı)</label>
+                <pre id="mcpOutputBox" class="bg-dark text-light rounded-3 p-3 small mb-0" style="max-height: 260px; overflow:auto;">Bir MCP aracına tıklayarak canlı yanıtı görüntüleyin...</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const mcpAuthHeader = document.getElementById('mcpKeyInput').value;
+        let mcpSessionId = null;
+        let rpcId = 1;
+
+        function parseMcpPayload(rawText) {
+            const lines = rawText.split(/\r?\n/);
+            for (const line of lines) {
+                if (line.startsWith('data: ')) {
+                    return JSON.parse(line.substring(6));
+                }
+            }
+            return JSON.parse(rawText);
+        }
+
+        async function sendMcpRpc(method, params) {
+            const headers = {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json, text/event-stream',
+                'Authorization': mcpAuthHeader
+            };
+            if (mcpSessionId) {
+                headers['Mcp-Session-Id'] = mcpSessionId;
+            }
+
+            const resp = await fetch('/mcp', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ jsonrpc: '2.0', id: rpcId++, method, params })
+            });
+
+            const sid = resp.headers.get('Mcp-Session-Id');
+            if (sid) mcpSessionId = sid;
+
+            const text = await resp.text();
+            return parseMcpPayload(text);
+        }
+
+        async function initMcpConsole() {
+            const badge = document.getElementById('mcpConnBadge');
+            const listDiv = document.getElementById('mcpToolsList');
+            try {
+                await sendMcpRpc('initialize', {
+                    protocolVersion: '2025-03-26',
+                    capabilities: {},
+                    clientInfo: { name: 'VetKlinik-WebMcpClient', version: '1.0.0' }
+                });
+
+                const listRes = await sendMcpRpc('tools/list', {});
+                const tools = listRes?.result?.tools || [];
+
+                badge.className = 'badge bg-success-subtle text-success border border-success px-3 py-2';
+                badge.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>MCP Bağlı (${tools.length} Araç Aktif)`;
+
+                listDiv.innerHTML = tools.map(t => `
+                    <div class="mb-2 pb-2 border-bottom">
+                        <div class="fw-bold font-monospace text-vet">${t.name}</div>
+                        <div class="text-muted" style="font-size:0.8rem;">${t.description || ''}</div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                badge.className = 'badge bg-danger-subtle text-danger px-3 py-2';
+                badge.textContent = 'MCP Bağlantı Hatası';
+                listDiv.textContent = e.toString();
+            }
+        }
+
+        async function selectAndCallMcpTool(name, argsObj) {
+            document.getElementById('mcpToolName').value = name;
+            document.getElementById('mcpToolArgs').value = JSON.stringify(argsObj);
+            await executeCurrentTool();
+        }
+
+        async function executeCurrentTool() {
+            const name = document.getElementById('mcpToolName').value.trim();
+            const argsRaw = document.getElementById('mcpToolArgs').value.trim();
+            const out = document.getElementById('mcpOutputBox');
+            out.textContent = 'MCP sunucusuna tools/call isteği gönderiliyor...';
+
+            try {
+                const args = argsRaw ? JSON.parse(argsRaw) : {};
+                const res = await sendMcpRpc('tools/call', { name, arguments: args });
+                const contentText = res?.result?.content?.[0]?.text;
+                if (contentText) {
+                    try {
+                        out.textContent = JSON.stringify(JSON.parse(contentText), null, 2);
+                    } catch {
+                        out.textContent = contentText;
+                    }
+                } else {
+                    out.textContent = JSON.stringify(res, null, 2);
+                }
+            } catch (e) {
+                out.textContent = 'Hata: ' + e.toString();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', initMcpConsole);
+    </script>
+}

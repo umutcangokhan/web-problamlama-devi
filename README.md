@@ -5,9 +5,9 @@
 - **Ders Grubu:** 1A
 - **GitHub Bağlantısı:** https://github.com/umutcangokhan/web-problamlama-devi
 
--———
+---
 
-## 1. Proje Tanıtımı:
+## 1. Proje Tanıtımı
 
 Bu proje, Sakarya Üniversitesi Web Programlama dersi kapsamında **ASP.NET Core MVC (.NET 10 LTS)** mimarisi kullanılarak geliştirilmiş kapsamlı bir **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**dir.
 
@@ -231,23 +231,28 @@ Uygulama, `ModelContextProtocol.AspNetCore` SDK'sı kullanılarak `/mcp` adresin
 3. **`randevu_olustur(evcilHayvanId, hizmetId, veterinerId, baslangicTarihSaat, sikayetNotu)`** *(Veri Yazan Araç)*: Ortak `IAppointmentService` üzerinden çakışma kontrolü yaparak `"Bekliyor"` durumunda randevu oluşturur; çakışma veya kapalı saat varsa nedenini detaylı açıklar.
 4. **`hizmet_ve_hayvanlarim()`** *(Yardımcı Keşif Aracı)*: Kliniğin aktif hizmet listesini ve yalnızca ilgili kullanıcıya ait evcil hayvanları/randevuları döner.
 
-### MCP Inspector / VS Code ile Test Etme
-1. Uygulamayı `dotnet run` ile başlatın ve tarayıcıdan giriş yapıp **Profilim** sayfasından `Bearer mcp-...` anahtarınızı kopyalayın.
-2. Yeni bir terminalde **MCP Inspector** aracını çalıştırın:
-   ```bash
-   npx @modelcontextprotocol/inspector
-   ```
-3. Transport olarak **Streamable HTTP**, URL olarak `http://localhost:<PORT>/mcp` girin ve **Authentication / Custom Headers** kısmına `Authorization: Bearer <KOPYALADIGINIZ_ANAHTAR>` ekleyip **Connect** butonuna basın.
-4. **Tools → List Tools** menüsünden `asi_takvimi` (`hayvanAdi: "Pamuk"`), `uygun_saatler` ve `randevu_olustur` araçlarını doğrudan çağırabilirsiniz.
+### Entegre MCP İstemcisi ve Harici Araçlarla (MCP Inspector / VS Code) Test Etme
+- **Uygulama İçi Canlı MCP İstemcisi:** Sisteme giriş yaptıktan sonra sağ üstteki **Profilim (`Account/Profile`)** sayfasında yer alan **Canlı MCP İstemci Konsolu**, kişisel `Authorization: Bearer mcp-...` anahtarınızla doğrudan `/mcp` ucuna gerçek MCP JSON-RPC 2.0 (`initialize`, `tools/list`, `tools/call`) istekleri gönderir:
+
+![MCP İstemcisi Araç Çağrısı](docs/screenshots/mcp-client-call.png)
+
+- **MCP Inspector ile Harici Bağlantı:**
+  1. Uygulamayı `dotnet run` ile başlatın ve **Profilim** sayfasından `Bearer mcp-...` anahtarınızı kopyalayın.
+  2. `npx @modelcontextprotocol/inspector` komutuyla MCP Inspector'ı açın, Transport olarak **Streamable HTTP**, URL olarak `http://localhost:<PORT>/mcp` ve Header olarak `Authorization: Bearer <ANAHTAR>` girip bağlanın.
 
 ---
 
 ## 6. Uygulama Ekran Görüntüleri
 
-> Ekran görüntüleri `docs/screenshots/` klasörü altına eklenecektir:
-> - Ana Sayfa ve Canlı REST API Hekim Filtreleme
-> - Evcil Hayvan Dosyası, Fotoğraf ve Aşı Takvimi
-> - Online Randevu Alma ve Canlı Uygun Saat Seçimi
-> - Veteriner Hekim Randevu Onay & Muayene Notu Ekranı
-> - Admin Yönetim Paneli ve LINQ Hizmet Ciro Raporu
-> - MCP Inspector Üzerinden Araç Çağrısı (`asi_takvimi` & `randevu_olustur`)
+### Ana Sayfa, Klinik Çalışma Saatleri ve Canlı REST API Hekim Filtreleme
+![Ana Sayfa](docs/screenshots/home.png)
+
+### Admin Yönetim Paneli ve LINQ Hizmet Ciro Raporu
+![Admin Yönetim Paneli](docs/screenshots/admin-dashboard.png)
+
+### Evcil Hayvan Hasta Dosyası, Aşı Takvimi ve Hekim Muayene Notu
+![Evcil Hayvan Detayı ve Aşı Takvimi](docs/screenshots/pet-details.png)
+
+### Online Randevu Alma ve REST API Canlı Müsait Saat Seçici
+![Online Randevu Alma](docs/screenshots/appointment-create.png)
+
